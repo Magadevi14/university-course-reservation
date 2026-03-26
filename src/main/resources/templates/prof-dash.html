@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Instructor Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    
+    <nav class="navbar navbar-dark bg-dark mb-4">
+        <div class="container">
+            <span class="navbar-brand">👨‍🏫 Instructor Portal</span>
+            <a href="/logout" class="btn btn-outline-danger btn-sm">Log out</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h3>My Curriculum Space</h3>
+
+        <div id="successAlert" class="alert alert-success d-none mb-3" role="alert">
+            ✅ Materials saved successfully!
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3" th:each="c : ${courses}">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-secondary text-white" th:text="${c.title}">Course Title</div>
+                    <div class="card-body">
+                        
+                        <form th:id="'form-' + ${c.id}" th:onsubmit="'submitForm(event, ' + ${c.id} + ')'" class="material-form">
+                            <label class="form-label">Lecture Slides Link:</label> 
+                            <input type="text" th:id="'materials-' + ${c.id}" class="form-control mb-2" th:value="${c.materials}" placeholder="https://...">
+
+                            <label class="form-label">Assignments (Text Description):</label> 
+                            <textarea th:id="'assignment-' + ${c.id}" class="form-control mb-2" rows="3" th:text="${c.assignment}" placeholder="Describe the assignment..."></textarea>
+
+                            <button type="submit" class="btn btn-primary btn-sm w-100">Update Course Materials</button>
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-dark text-white">📋 Published Materials (Live Preview)</div>
+                    <div class="card-body">
+                        <div th:each="c : ${courses}" class="mb-3 border-bottom pb-2">
+                            <h6 class="text-primary" th:text="${c.title}">Course Name</h6>
+                            
+                            <p><strong>Slides Link:</strong> 
+                                <span th:id="'display-materials-' + ${c.id}">
+                                    <a th:if="${c.materials != null}" th:href="${c.materials}" target="_blank" style="word-break: break-all;" th:text="${c.materials}"></a>
+                                    <span th:if="${c.materials == null}">No slides uploaded.</span>
+                                </span>
+                            </p>
+                            
+                            <p><strong>Assignment:</strong> 
+                                <span th:id="'display-assignment-' + ${c.id}" th:text="${c.assignment != null ? c.assignment : 'No assignment posted.'}"></span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function submitForm(event, courseId) {
+        event.preventDefault(); 
+
+        const materialsInput = document.getElementById('materials-' + courseId);
+        const assignmentInput = document.getElementById('assignment-' + courseId);
+
+        const materialsValue = materialsInput.value;
+        const assignmentValue = assignmentInput.value;
+
+        const formData = new URLSearchParams();
+        formData.append('id', courseId);
+        formData.append('materials', materialsValue);
+        formData.append('assignment', assignmentValue);
+
+        fetch('/instructor/course/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: formData.toString()
+        })
+        .then(response => {
+            if (response.ok) {
+                showBanner();
+
+                // 1️⃣ Update the Preview display on the right
+                const displayMaterials = document.getElementById('display-materials-' + courseId);
+                displayMaterials.innerHTML = `<a href="${materialsValue}" target="_blank" style="word-break: break-all;">${materialsValue}</a>`;
+                
+                document.getElementById('display-assignment-' + courseId).innerText = assignmentValue;
+
+                // 2️⃣ 🚨 HARD RESET: Force the input boxes on the left to go completely BLANK!
+                materialsInput.value = ""; 
+                assignmentInput.value = ""; 
+
+            } else {
+                alert("❌ Failed to save. Check server logs!");
+            }
+        })
+        .catch(error => {
+            console.error('Error updating materials:', error);
+        });
+    }
+
+    function showBanner() {
+        const banner = document.getElementById('successAlert');
+        banner.classList.remove('d-none');
+        setTimeout(() => {
+            banner.classList.add('d-none');
+        }, 3000);
+    }
+</script>
+</body>
+</html>
